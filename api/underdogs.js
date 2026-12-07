@@ -140,44 +140,46 @@ module.exports = async (req, res) => {
       videoItems.push(...(videosData.items || []));
     }
 
-    const bestVideoByChannel = {};
+    // Conservamos todos los videos recuperados por canal para evaluar
+    // rendimiento típico y consistencia, sin realizar consultas adicionales.
+    const channelDataById = {};
 
     videoItems.forEach(v => {
-      const channelId = v.snippet.channelId;
-      const views = parseInt(v.statistics.viewCount || '0', 10);
-      const publishedAt = v.snippet.publishedAt;
-      const current = bestVideoByChannel[channelId];
+      const channelId = v.snippet?.channelId;
+      if (!channelId) return;
 
-      if (!current) {
-        bestVideoByChannel[channelId] = {
-          videoId: v.id,
-          title: v.snippet.title,
-          views,
-          thumb: v.snippet.thumbnails.medium?.url ||
-            v.snippet.thumbnails.default.url,
-          publishedAt,
+      const views = parseInt(v.statistics?.viewCount || '0', 10);
+      const publishedAt = v.snippet.publishedAt;
+      const thumbnails = v.snippet.thumbnails || {};
+      const video = {
+        videoId: v.id,
+        title: v.snippet.title,
+        views,
+        thumb: thumbnails.medium?.url || thumbnails.default?.url || '',
+        publishedAt
+      };
+
+      if (!channelDataById[channelId]) {
+        channelDataById[channelId] = {
+          videos: [],
+          bestVideo: video,
           latestPublishedAt: publishedAt
         };
-        return;
       }
 
-      // Guardamos la fecha más reciente del canal por separado del video
-      // con más vistas encontrado dentro del período de 12 meses.
-      if (new Date(publishedAt) > new Date(current.latestPublishedAt)) {
-        current.latestPublishedAt = publishedAt;
+      const channelData = channelDataById[channelId];
+      channelData.videos.push(video);
+
+      if (new Date(publishedAt) > new Date(channelData.latestPublishedAt)) {
+        channelData.latestPublishedAt = publishedAt;
       }
 
-      if (views > current.views) {
-        current.videoId = v.id;
-        current.title = v.snippet.title;
-        current.views = views;
-        current.thumb = v.snippet.thumbnails.medium?.url ||
-          v.snippet.thumbnails.default.url;
-        current.publishedAt = publishedAt;
+      if (views > channelData.bestVideo.views) {
+        channelData.bestVideo = video;
       }
     });
 
-    const channelIds = Object.keys(bestVideoByChannel);
+    const channelIds = Object.keys(channelDataById);
 
     if (channelIds.length === 0) {
       return res.status(200).json({
@@ -207,39 +209,82 @@ module.exports = async (req, res) => {
       channelItems.push(...(channelsData.items || []));
     }
 
+    function median(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2
+        ? sorted[middle]
+        : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+
     const channels = channelItems
       .map(ch => {
         const subs = ch.statistics.hiddenSubscriberCount
           ? null
           : parseInt(ch.statistics.subscriberCount || '0', 10);
 
-        const video = bestVideoByChannel[ch.id];
+        const channelData = channelDataById[ch.id];
+        if (!channelData || channelData.videos.length === 0) return null;
 
-        const ratio =
-          subs && subs > 0
-            ? video.views / subs
-            : null;
+        const video = channelData.bestVideo;
+        const videoViews = channelData.videos.map(item => item.views);
+        const medianViews = median(videoViews);
+        const ratio = subs && subs > 0 ? video.views / subs : null;
+        const medianRatio = subs && subs > 0 ? medianViews / subs : null;
+        const consistencyCount = subs && subs > 0
+          ? channelData.videos.filter(item => item.views >= subs).length
+          : 0;
+        const videosAnalyzed = channelData.videos.length;
+        const consistencyPercent = videosAnalyzed > 0
+          ? Math.round((consistencyCount / videosAnalyzed) * 100)
+          : 0;
+
+        // La etiqueta describe la evidencia observada en esta muestra,
+        // no predice el crecimiento futuro del canal.
+        let evidenceLevel = 'low';
+        let evidenceLabel = 'Evidencia limitada';
+
+        if (videosAnalyzed >= 5 && consistencyPercent >= 60) {
+          evidenceLevel = 'high';
+          evidenceLabel = 'Evidencia sólida';
+        } else if (videosAnalyzed >= 3 && consistencyPercent >= 40) {
+          evidenceLevel = 'medium';
+          evidenceLabel = 'Evidencia moderada';
+        }
 
         return {
           channelId: ch.id,
           channelTitle: ch.snippet.title,
-          channelThumb: ch.snippet.thumbnails.default?.url,
+          channelThumb: ch.snippet.thumbnails.default?.url || '',
           subscribers: subs,
           video,
-          latestPublishedAt: video.latestPublishedAt,
-          ratio
+          latestPublishedAt: channelData.latestPublishedAt,
+          // ratio se conserva para compatibilidad con consumidores anteriores.
+          ratio,
+          medianViews,
+          medianRatio,
+          consistencyCount,
+          consistencyPercent,
+          videosAnalyzed,
+          evidenceLevel,
+          evidenceLabel
         };
       })
       .filter(ch =>
+        ch !== null &&
         ch.subscribers !== null &&
         ch.subscribers >= 100 &&
         ch.subscribers < 50000 &&
         ch.ratio !== null &&
         ch.ratio >= 1.0
       )
-      // Orden cronológico: publicación más reciente primero.
+      // Primero priorizamos el rendimiento típico, después su consistencia,
+      // el tamaño de la muestra y finalmente la actualidad.
       .sort((a, b) =>
-        new Date(b.latestPublishedAt) - new Date(a.latestPublishedAt)
+        (b.medianRatio - a.medianRatio) ||
+        (b.consistencyPercent - a.consistencyPercent) ||
+        (b.videosAnalyzed - a.videosAnalyzed) ||
+        (new Date(b.latestPublishedAt) - new Date(a.latestPublishedAt))
       )
       .slice(0, 25);
 
