@@ -378,6 +378,9 @@
 const statusEl = document.getElementById('status');
 const DAILY_LIMIT = 8;
 
+// En cualquier despliegue distinto del dominio de producción, la UI no aplica el contador local.
+const IS_PREVIEW = window.location.hostname !== 'pista-app-seven.vercel.app';
+
 function getUsageToday(){
   const today = new Date().toISOString().slice(0,10);
   try{
@@ -448,7 +451,7 @@ async function runSearch(){
   if(!q){ setStatus('Escribí un tema para buscar.', true); return; }
 
   const usedToday = getUsageToday();
-  if(usedToday >= DAILY_LIMIT){
+  if(!IS_PREVIEW && usedToday >= DAILY_LIMIT){
     setStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
     return;
   }
@@ -483,8 +486,12 @@ async function runSearch(){
     });
 
     renderResults(q, data.totalResults, videos);
-    const remaining = DAILY_LIMIT - bumpUsageToday();
-    setStatus(`Listo. ${videos.length} videos analizados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    if (IS_PREVIEW) {
+      setStatus(`Listo. ${videos.length} videos analizados. (Preview: límite gratuito desactivado para pruebas)`);
+    } else {
+      const remaining = DAILY_LIMIT - bumpUsageToday();
+      setStatus(`Listo. ${videos.length} videos analizados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    }
   }catch(err){
     setStatus('Error: ' + err.message, true);
   }
@@ -573,7 +580,7 @@ async function runUnderdogSearch(){
   if(!q){ setUnderdogStatus('Escribí un tema para buscar.', true); return; }
 
   const usedToday = getUsageToday();
-  if(usedToday >= DAILY_LIMIT){
+  if(!IS_PREVIEW && usedToday >= DAILY_LIMIT){
     setUnderdogStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
     return;
   }
@@ -594,8 +601,12 @@ async function runUnderdogSearch(){
       return;
     }
 
-    const remaining = DAILY_LIMIT - bumpUsageToday();
-    setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    if (IS_PREVIEW) {
+      setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (Preview: límite gratuito desactivado para pruebas)`);
+    } else {
+      const remaining = DAILY_LIMIT - bumpUsageToday();
+      setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    }
 
     const list = document.getElementById('underdogList');
 
