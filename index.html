@@ -141,11 +141,11 @@
     cursor:pointer;
   }
   .search-row button:disabled{opacity:.5;cursor:not-allowed;}
-  #status, #underdogStatus, #analyzeStatus{
+  #status, #underdogStatus{
     max-width:640px;margin:24px auto 0;text-align:center;color:var(--muted);
     font-family:'IBM Plex Mono',monospace;font-size:13px;min-height:18px;
   }
-  #status.error, #underdogStatus.error, #analyzeStatus.error{color:var(--red);}
+  #status.error, #underdogStatus.error{color:var(--red);}
   .results{
     display:none;
     max-width:1100px;
@@ -219,14 +219,20 @@
   .tab-panel{display:none;}
   .tab-panel.active{display:block;}
   .empty-state{text-align:center;color:var(--muted);padding:30px 10px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;}
-  .underdog-card{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--text);}
+  .underdog-card{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--text);}
   .underdog-card:hover{border-color:var(--amber);}
   .underdog-card img.channel-thumb{width:48px;height:48px;border-radius:50%;flex-shrink:0;}
   .underdog-card img.video-thumb{width:100px;height:56px;border-radius:6px;object-fit:cover;flex-shrink:0;}
-  .underdog-ratio{font-family:'Archivo Black',sans-serif;color:var(--green);font-size:18px;flex-shrink:0;text-align:center;min-width:60px;}
+  .underdog-card .body{flex:1;min-width:0;}
+  .underdog-card .title{font-size:14px;font-weight:700;margin-bottom:6px;overflow-wrap:anywhere;}
+  .underdog-card .meta,.underdog-metrics{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);display:flex;gap:8px 12px;flex-wrap:wrap;line-height:1.5;}
+  .underdog-metrics{margin-top:7px;color:var(--text);}
+  .underdog-ratio{font-family:'Archivo Black',sans-serif;color:var(--green);font-size:18px;flex-shrink:0;text-align:center;min-width:76px;}
   .underdog-ratio .lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);display:block;}
-  .analyze-stat{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px;}
-  .analyze-stat:first-of-type{border-top:none;}
+  .underdog-evidence{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:20px;font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--panel-2);color:var(--muted);}
+  .underdog-evidence[data-level="high"]{color:var(--green);border:1px solid rgba(111,212,160,.35);}
+  .underdog-evidence[data-level="medium"]{color:var(--amber);border:1px solid rgba(242,169,59,.35);}
+  .underdog-sample-note{max-width:760px;margin:12px auto 0;color:var(--muted);font-size:11px;line-height:1.6;text-align:center;}
 
   /* Responsive móvil: evita zoom-out y desbordamiento horizontal */
   html, body{width:100%;overflow-x:hidden;}
@@ -255,7 +261,6 @@
     .underdog-card img.video-thumb{width:78px;height:44px;}
     .underdog-ratio{min-width:48px;font-size:15px;}
     .underdog-card .title{font-size:13px;white-space:normal;}
-    #analyzeResult{width:100%;max-width:100% !important;margin-left:auto !important;margin-right:auto !important;}
     #emailForm{width:100%;}
     #emailForm input[type=email]{width:100%;min-width:0 !important;flex:1 1 100%;}
     #emailForm button{width:100%;min-height:48px;padding:12px 22px !important;}
@@ -275,7 +280,6 @@
 <div class="tabs">
   <button class="tab-btn active" id="tabKeywords" onclick="switchTab('keywords')">Investigar tema</button>
   <button class="tab-btn" id="tabUnderdogs" onclick="switchTab('underdogs')">Diamantes en bruto</button>
-  <button class="tab-btn" id="tabAnalyze" onclick="switchTab('analyze')">Analizar video</button>
 </div>
 
 <main>
@@ -333,31 +337,18 @@
   <div class="tab-panel" id="panelUnderdogs">
     <div class="hero">
       <div class="eyebrow">Diamantes en bruto</div>
-      <h2>Encontrá canales chicos con muchas vistas</h2>
-      <p>Buscá un tema y descubrí canales pequeños de YouTube cuyos videos consiguen muchas vistas en relación con sus suscriptores.</p>
+      <h2>Encontrá canales chicos que están destacando</h2>
+      <p>Descubrí creadores cuyos videos consiguen resultados superiores al tamaño de su audiencia y evaluá si ese rendimiento se repite.</p>
       <div class="search-row">
         <input type="text" id="underdogQuery" placeholder="ej: rutina de espalda en casa" aria-label="Tema para encontrar canales pequeños" />
         <button id="underdogBtn">Buscar</button>
       </div>
       <div id="underdogStatus" role="status" aria-live="polite"></div>
-      <div class="empty-state">Nota: es una foto del momento actual (vistas del mejor video vs. suscriptores).</div>
     </div>
+    <div class="underdog-sample-note">Los indicadores se calculan con los videos encontrados para esta búsqueda durante los últimos 12 meses. La muestra no necesariamente incluye todos los videos del canal.</div>
     <div id="underdogList" style="max-width:760px;margin:20px auto 0;"></div>
   </div>
 
-  <div class="tab-panel" id="panelAnalyze">
-    <div class="hero">
-      <div class="eyebrow">Análisis de video</div>
-      <h2>Analizá videos de YouTube gratis</h2>
-      <p>Pegá el enlace de un video público de YouTube para consultar sus métricas, engagement y etiquetas disponibles.</p>
-      <div class="search-row">
-        <input type="text" id="analyzeUrl" placeholder="https://www.youtube.com/watch?v=..." aria-label="Enlace del video de YouTube para analizar" />
-        <button id="analyzeBtn">Analizar</button>
-      </div>
-      <div id="analyzeStatus" role="status" aria-live="polite"></div>
-    </div>
-    <div id="analyzeResult" style="max-width:780px;margin:30px auto 0;display:none;" class="panel"></div>
-  </div>
 </main>
 
 <section style="max-width:560px;margin:50px auto 30px;text-align:center;padding:0 20px;" aria-labelledby="premiumHeading">
@@ -584,10 +575,8 @@ function renderResults(query, totalResults, videos){
 function switchTab(tab){
   document.getElementById('tabKeywords').classList.toggle('active', tab === 'keywords');
   document.getElementById('tabUnderdogs').classList.toggle('active', tab === 'underdogs');
-  document.getElementById('tabAnalyze').classList.toggle('active', tab === 'analyze');
   document.getElementById('panelKeywords').classList.toggle('active', tab === 'keywords');
   document.getElementById('panelUnderdogs').classList.toggle('active', tab === 'underdogs');
-  document.getElementById('panelAnalyze').classList.toggle('active', tab === 'analyze');
 }
 
 // --- buscador de diamantes en bruto ---
@@ -634,89 +623,25 @@ async function runUnderdogSearch(){
 
     list.innerHTML = data.channels.map(ch => `
       <a class="underdog-card" href="https://youtube.com/watch?v=${encodeURIComponent(ch.video.videoId)}" target="_blank" rel="noopener">
-        <div class="underdog-ratio">${Number(ch.ratio).toFixed(1)}x<span class="lbl">vistas/sub</span></div>
+        <div class="underdog-ratio">${Number(ch.medianRatio).toFixed(1)}x<span class="lbl">mediana vistas/sub</span></div>
         <img class="channel-thumb" src="${escapeHTML(ch.channelThumb)}" alt="" loading="lazy" />
         <img class="video-thumb" src="${escapeHTML(ch.video.thumb)}" alt="" loading="lazy" />
         <div class="body">
           <div class="title">${escapeHTML(ch.channelTitle)}</div>
           <div class="meta">
-            <span>${fmtViews(ch.subscribers)} subs</span>
-            <span class="views">${fmtViews(ch.video.views)} vistas</span>
+            <span>${fmtViews(ch.subscribers)} suscriptores</span>
+            <span>Video destacado: ${escapeHTML(ch.video.title)}</span>
           </div>
+          <div class="underdog-metrics">
+            <span>Mediana: ${fmtViews(ch.medianViews)} vistas</span>
+            <span>${ch.consistencyCount}/${ch.videosAnalyzed} videos ≥ suscriptores (${ch.consistencyPercent}%)</span>
+          </div>
+          <span class="underdog-evidence" data-level="${escapeHTML(ch.evidenceLevel)}">${escapeHTML(ch.evidenceLabel)}</span>
         </div>
       </a>
     `).join('');
   }catch(err){
     setUnderdogStatus('Error: ' + err.message, true);
-  }
-
-  btn.disabled = false;
-}
-
-// --- analizar video individual ---
-const analyzeStatusEl = document.getElementById('analyzeStatus');
-
-function setAnalyzeStatus(msg, isError){
-  analyzeStatusEl.textContent = msg;
-  analyzeStatusEl.className = isError ? 'error' : '';
-}
-
-document.getElementById('analyzeBtn').onclick = runAnalyze;
-document.getElementById('analyzeUrl').addEventListener('keydown', e => { if(e.key === 'Enter') runAnalyze(); });
-
-async function runAnalyze(){
-  const url = document.getElementById('analyzeUrl').value.trim();
-
-  if(!url){
-    setAnalyzeStatus('Pegá el link de un video.', true);
-    return;
-  }
-
-  const usedToday = getUsageToday();
-
-  if(usedToday >= DAILY_LIMIT){
-    setAnalyzeStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
-    return;
-  }
-
-  const btn = document.getElementById('analyzeBtn');
-  btn.disabled = true;
-  setAnalyzeStatus('Analizando video...');
-  document.getElementById('analyzeResult').style.display = 'none';
-
-  try{
-    const res = await fetch(`/api/analyze?url=${encodeURIComponent(url)}`);
-    const data = await res.json();
-
-    if(!res.ok){
-      throw new Error(data.error || 'Error al analizar.');
-    }
-
-    const remaining = DAILY_LIMIT - bumpUsageToday();
-
-    setAnalyzeStatus(`Listo. (te quedan ${Math.max(remaining,0)} búsquedas gratis hoy)`);
-
-    const box = document.getElementById('analyzeResult');
-    box.style.display = 'block';
-
-    box.innerHTML = `
-      <h3 style="margin-top:0;">${escapeHTML(data.title)}</h3>
-      <div class="analyze-stat"><span class="k">Canal</span><span class="v">${escapeHTML(data.channel)}</span></div>
-      <div class="analyze-stat"><span class="k">Vistas</span><span class="v">${fmtViews(data.views)}</span></div>
-      <div class="analyze-stat"><span class="k">Likes</span><span class="v">${fmtViews(data.likes)}</span></div>
-      <div class="analyze-stat"><span class="k">Comentarios</span><span class="v">${fmtViews(data.comments)}</span></div>
-      <div class="analyze-stat"><span class="k">Tasa de engagement</span><span class="v">${escapeHTML(data.engagementRate)}%</span></div>
-      <div class="analyze-stat"><span class="k">Velocidad</span><span class="v">${fmtVelocity(data.views, data.publishedAt)}</span></div>
-      <div class="analyze-stat"><span class="k">Publicado</span><span class="v">${fmtDate(data.publishedAt)}</span></div>
-      <h3 style="margin-top:22px;">Tags del video</h3>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;">
-        ${(data.tags && data.tags.length)
-          ? data.tags.slice(0,20).map(t => `<span class="tag-pill">${escapeHTML(t)}</span>`).join('')
-          : '<span class="tag-pill">Sin tags públicos</span>'}
-      </div>
-    `;
-  }catch(err){
-    setAnalyzeStatus('Error: ' + err.message, true);
   }
 
   btn.disabled = false;
