@@ -112,26 +112,17 @@
   .hero h2{
     font-family:'Inter',sans-serif;
     font-weight:900;
-    letter-spacing:-.045em;
+    letter-spacing:-.04em;
     font-size:clamp(28px,4.2vw,44px);
     line-height:1.15;
     margin:0 0 14px;
-    color:#F4FBFF;
-    -webkit-text-stroke: .45px rgba(190,235,255,.78);
-    paint-order:stroke fill;
+    color:#F4FAFF;
+    -webkit-text-stroke:0;
+    paint-order:fill;
     text-shadow:
-      0 0 1px #FFFFFF,
-      0 0 4px rgba(225,248,255,.98),
-      0 0 10px rgba(85,184,255,.95),
-      0 0 22px rgba(85,184,255,.78),
-      0 0 42px rgba(64,165,255,.58);
-  }
-  @media (prefers-reduced-motion:no-preference){
-    .hero h2{animation:heroGlow 3.8s ease-in-out infinite alternate;}
-    @keyframes heroGlow{
-      from{text-shadow:0 0 1px #FFFFFF,0 0 4px rgba(225,248,255,.9),0 0 9px rgba(85,184,255,.82),0 0 20px rgba(85,184,255,.64),0 0 36px rgba(64,165,255,.42);}
-      to{text-shadow:0 0 2px #FFFFFF,0 0 6px rgba(225,248,255,1),0 0 13px rgba(85,184,255,1),0 0 28px rgba(85,184,255,.86),0 0 48px rgba(64,165,255,.62);}
-    }
+      0 1px 0 rgba(255,255,255,.18),
+      0 0 5px rgba(85,184,255,.24),
+      0 0 12px rgba(85,184,255,.16);
   }
   .hero p{color:var(--muted);font-size:15px;line-height:1.6;margin:0 auto;max-width:520px;}
   .search-row{
