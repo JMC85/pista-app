@@ -4,17 +4,6 @@
 const DAILY_LIMIT = 8;
 
 async function checkAndIncrement(req) {
-  // En Vercel Preview desactivamos el límite por IP para facilitar las pruebas.
-  // VERCEL_ENV lo establece Vercel; esta excepción no afecta Production.
-  if (process.env.VERCEL_ENV === 'preview') {
-    return {
-      allowed: true,
-      remaining: null,
-      premium: false,
-      preview: true
-    };
-  }
-
   // Acceso premium mediante código privado del servidor.
   const providedCode = req.headers['x-pista-code'];
   const realCode = process.env.PREMIUM_CODE;
