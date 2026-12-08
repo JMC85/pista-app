@@ -387,6 +387,20 @@ function updateCreditBalance(usage){
     : 'Saldo diario de créditos';
 }
 
+async function loadCreditBalance(){
+  try{
+    const res = await fetch('/api/credits', { cache: 'no-store' });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'No se pudo consultar el saldo.');
+    updateCreditBalance(data.usage);
+  }catch(err){
+    creditBalanceEl.textContent = 'Créditos: --';
+    creditBalanceEl.title = 'No se pudo consultar el saldo. Las búsquedas verificarán el límite en el servidor.';
+  }
+}
+
+loadCreditBalance();
+
 function remainingMessage(usage){
   if(!usage || typeof usage.remaining !== 'number') return '';
   return `Te quedan ${usage.remaining} de ${usage.limit} créditos hoy.`;

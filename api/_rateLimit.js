@@ -166,8 +166,85 @@ async function checkAndIncrement(req) {
   };
 }
 
+
+const STATUS_SCRIPT = `
+local userCount = tonumber(redis.call('GET', KEYS[1]) or '0')
+local globalCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+return {userCount, globalCount}
+`;
+
+async function getCreditStatus(req) {
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
+  if (!url || !token) {
+    const error = new Error('El sistema de créditos no está disponible. Probá de nuevo más tarde.');
+    error.statusCode = 503;
+    throw error;
+  }
+
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const ip = (forwardedFor || req.socket?.remoteAddress || 'desconocido').split(',')[0].trim();
+  const ipHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 32);
+  const { dayKey, resetAt } = getPacificDayWindow();
+
+  const providedCode = req.headers['x-pista-code'];
+  const realCode = process.env.PREMIUM_CODE;
+  const premium = Boolean(realCode && providedCode && providedCode === realCode);
+  const userLimit = premium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
+  const userKey = `pista:credits:${dayKey}:ip:${ipHash}`;
+  const globalKey = `pista:credits:${dayKey}:global`;
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['EVAL', STATUS_SCRIPT, 2, userKey, globalKey])
+    });
+  } catch (error) {
+    const unavailable = new Error('No se pudo consultar el saldo de créditos. Probá de nuevo más tarde.');
+    unavailable.statusCode = 503;
+    throw unavailable;
+  }
+
+  if (!response.ok) {
+    const unavailable = new Error('No se pudo consultar el saldo de créditos. Probá de nuevo más tarde.');
+    unavailable.statusCode = 503;
+    throw unavailable;
+  }
+
+  const payload = await response.json();
+  if (payload.error || !Array.isArray(payload.result) || payload.result.length < 2) {
+    const unavailable = new Error('La respuesta del sistema de créditos no es válida.');
+    unavailable.statusCode = 503;
+    throw unavailable;
+  }
+
+  const [used, globalUsed] = payload.result.map(Number);
+  if (!Number.isFinite(used) || !Number.isFinite(globalUsed)) {
+    const unavailable = new Error('La respuesta del sistema de créditos no es válida.');
+    unavailable.statusCode = 503;
+    throw unavailable;
+  }
+
+  return {
+    plan: premium ? 'premium' : 'free',
+    used,
+    limit: userLimit,
+    remaining: Math.max(userLimit - used, 0),
+    globalUsed,
+    globalRemaining: Math.max(GLOBAL_DAILY_LIMIT - globalUsed, 0),
+    premium,
+    resetAt
+  };
+}
+
 module.exports = {
   checkAndIncrement,
+  getCreditStatus,
   FREE_DAILY_LIMIT,
   PREMIUM_DAILY_LIMIT,
   GLOBAL_DAILY_LIMIT
