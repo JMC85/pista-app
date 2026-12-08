@@ -4,26 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pista | Encontrá ideas de videos para YouTube</title>
-<meta name="description" content="Investigá temas para YouTube gratis y en español. Descubrí la competencia, explorá videos populares y encontrá oportunidades para tu próximo video con Pista.">
+<meta name="description" content="Explorá videos de YouTube, compará su rendimiento y descubrí canales pequeños con señales de rendimiento repetible.">
 <link rel="canonical" href="https://pista-app-seven.vercel.app/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#12132a">
 <meta property="og:locale" content="es_AR">
 <meta property="og:site_name" content="Pista">
 <meta property="og:title" content="Pista | Encontrá ideas de videos para YouTube">
-<meta property="og:description" content="Investigá temas para YouTube gratis y en español. Analizá la competencia y encontrá oportunidades para tu próximo video.">
+<meta property="og:description" content="Explorá videos de YouTube, compará su rendimiento y descubrí canales pequeños con señales de rendimiento repetible.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pista-app-seven.vercel.app/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Pista | Encontrá ideas de videos para YouTube">
-<meta name="twitter:description" content="Investigá temas para YouTube gratis y en español. Analizá la competencia y encontrá oportunidades para tu próximo video.">
+<meta name="twitter:description" content="Explorá videos de YouTube, compará su rendimiento y descubrí canales pequeños con señales de rendimiento repetible.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Pista",
   "url": "https://pista-app-seven.vercel.app/",
-  "description": "Herramienta gratuita en español para investigar temas de YouTube, explorar videos y descubrir oportunidades para crear contenido.",
+  "description": "Herramienta gratuita en español para explorar videos de YouTube, comparar su rendimiento y descubrir canales pequeños.",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "inLanguage": "es",
@@ -378,9 +378,6 @@
 const statusEl = document.getElementById('status');
 const DAILY_LIMIT = 8;
 
-// En cualquier despliegue distinto del dominio de producción, la UI no aplica el contador local.
-const IS_PREVIEW = window.location.hostname !== 'pista-app-seven.vercel.app';
-
 function getUsageToday(){
   const today = new Date().toISOString().slice(0,10);
   try{
@@ -451,7 +448,7 @@ async function runSearch(){
   if(!q){ setStatus('Escribí un tema para buscar.', true); return; }
 
   const usedToday = getUsageToday();
-  if(!IS_PREVIEW && usedToday >= DAILY_LIMIT){
+  if(usedToday >= DAILY_LIMIT){
     setStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
     return;
   }
@@ -486,12 +483,8 @@ async function runSearch(){
     });
 
     renderResults(q, data.totalResults, videos);
-    if (IS_PREVIEW) {
-      setStatus(`Listo. ${videos.length} videos analizados. (Preview: límite gratuito desactivado para pruebas)`);
-    } else {
-      const remaining = DAILY_LIMIT - bumpUsageToday();
-      setStatus(`Listo. ${videos.length} videos analizados. (te quedan ${Math.max(remaining,0)} hoy)`);
-    }
+    const remaining = DAILY_LIMIT - bumpUsageToday();
+    setStatus(`Listo. ${videos.length} videos analizados. (te quedan ${Math.max(remaining,0)} hoy)`);
   }catch(err){
     setStatus('Error: ' + err.message, true);
   }
@@ -580,7 +573,7 @@ async function runUnderdogSearch(){
   if(!q){ setUnderdogStatus('Escribí un tema para buscar.', true); return; }
 
   const usedToday = getUsageToday();
-  if(!IS_PREVIEW && usedToday >= DAILY_LIMIT){
+  if(usedToday >= DAILY_LIMIT){
     setUnderdogStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
     return;
   }
@@ -601,25 +594,21 @@ async function runUnderdogSearch(){
       return;
     }
 
-    if (IS_PREVIEW) {
-      setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (Preview: límite gratuito desactivado para pruebas)`);
-    } else {
-      const remaining = DAILY_LIMIT - bumpUsageToday();
-      setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (te quedan ${Math.max(remaining,0)} hoy)`);
-    }
+    const remaining = DAILY_LIMIT - bumpUsageToday();
+    setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (te quedan ${Math.max(remaining,0)} hoy)`);
 
     const list = document.getElementById('underdogList');
 
     list.innerHTML = data.channels.map(ch => `
       <a class="underdog-card" href="https://youtube.com/watch?v=${encodeURIComponent(ch.video.videoId)}" target="_blank" rel="noopener">
-        <div class="underdog-ratio">${Number(ch.medianRatio).toFixed(1)}x<span class="lbl">mediana vistas/sub</span></div>
+        <div class="underdog-ratio">${Number(ch.medianRatio).toFixed(1)}x<span class="lbl">mediana vistas/suscriptores</span></div>
         <img class="channel-thumb" src="${escapeHTML(ch.channelThumb)}" alt="" loading="lazy" />
         <img class="video-thumb" src="${escapeHTML(ch.video.thumb)}" alt="" loading="lazy" />
         <div class="body">
           <div class="title">${escapeHTML(ch.channelTitle)}</div>
           <div class="meta">
             <span>${fmtViews(ch.subscribers)} suscriptores</span>
-            <span>Video destacado: ${escapeHTML(ch.video.title)}</span>
+            <span>Video destacado: ${escapeHTML(ch.video.title)} · ${fmtViews(ch.video.views)} vistas</span>
           </div>
           <div class="underdog-metrics">
             <span>Mediana: ${fmtViews(ch.medianViews)} vistas</span>
