@@ -34,7 +34,7 @@
   }
 }
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%2312132a'/%3E%3Ccircle cx='50' cy='30' r='12' fill='%23ff5d5d'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23F5F7F5'/%3E%3Ccircle cx='50' cy='30' r='12' fill='%2378988C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,12 +71,10 @@
   }
   .brand{display:flex;align-items:center;gap:10px;}
   .brand .dot{
-    width:11px;height:11px;border-radius:50%;
-    background:var(--red);
-    box-shadow:0 0 10px 2px rgba(120,152,140,0);
-    animation:pulse 2.4s infinite ease-in-out;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:none;
   }
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   .brand h1{
     font-family:'Inter',sans-serif;font-weight:700;letter-spacing:-.025em;
     font-size:22px;
@@ -140,7 +138,8 @@
     font-size:15px;
     cursor:pointer;
   }
-  .search-row button:hover:not(:disabled){background:#66877B;}\n  .search-row button:disabled{opacity:.5;cursor:not-allowed;}
+  .search-row button:hover:not(:disabled){background:#66877B;}
+  .search-row button:disabled{opacity:.5;cursor:not-allowed;}
   #status, #underdogStatus{
     max-width:640px;margin:24px auto 0;text-align:center;color:var(--muted);
     font-family:'IBM Plex Mono',monospace;font-size:13px;min-height:18px;
