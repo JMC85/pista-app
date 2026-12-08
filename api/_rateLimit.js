@@ -29,9 +29,6 @@ function getPacificDayWindow(now = new Date()) {
     Number(parts.day) + 1
   ));
   const nextYear = nextDay.getUTCFullYear();
-  const nextMonth = String(nextDay.getUTCMonth() + 1).padStart(2, '0');
-  const nextDate = String(nextDay.getUTCDate()).padStart(2, '0');
-
   // Convertimos la medianoche de Los Ángeles a UTC usando el offset vigente
   // en esa fecha; esto contempla automáticamente los cambios de horario.
   const targetUtcGuess = Date.UTC(nextYear, nextDay.getUTCMonth(), nextDay.getUTCDate());
