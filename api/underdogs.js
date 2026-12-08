@@ -102,12 +102,14 @@ module.exports = async (req, res) => {
 
         if (reason === 'quotaExceeded') {
           return res.status(429).json({
-            error: 'Se alcanzó el límite diario de búsquedas gratis. Probá de nuevo mañana.'
+            error: 'YouTube alcanzó su cuota diaria. Probá de nuevo después del reinicio.',
+            usage: usagePayload(limit)
           });
         }
 
         return res.status(500).json({
-          error: searchData.error.message
+          error: searchData.error.message,
+          usage: usagePayload(limit)
         });
       }
 
