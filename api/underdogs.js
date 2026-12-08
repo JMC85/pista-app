@@ -239,18 +239,25 @@ module.exports = async (req, res) => {
           ? Math.round((consistencyCount / videosAnalyzed) * 100)
           : 0;
 
-        // La etiqueta describe la evidencia observada en esta muestra,
-        // no predice el crecimiento futuro del canal.
-        let evidenceLevel = 'low';
-        let evidenceLabel = 'Evidencia limitada';
+        // Clasificamos el patrón observado sin presentarlo como una
+        // predicción. Un canal con pocos videos puede ser un hallazgo,
+        // pero no debe confundirse con rendimiento repetible.
+        let performancePattern = 'isolated';
+        let performanceLabel = 'Hallazgo puntual';
 
         if (videosAnalyzed >= 5 && consistencyPercent >= 60) {
-          evidenceLevel = 'high';
-          evidenceLabel = 'Evidencia sólida';
+          performancePattern = 'consistent';
+          performanceLabel = 'Rendimiento consistente';
         } else if (videosAnalyzed >= 3 && consistencyPercent >= 40) {
-          evidenceLevel = 'medium';
-          evidenceLabel = 'Evidencia moderada';
+          performancePattern = 'repeated';
+          performanceLabel = 'Señales repetidas';
         }
+
+        const sampleLabel = videosAnalyzed >= 5
+          ? 'Muestra más amplia'
+          : videosAnalyzed >= 3
+            ? 'Muestra pequeña'
+            : 'Muestra muy pequeña';
 
         return {
           channelId: ch.id,
@@ -266,8 +273,9 @@ module.exports = async (req, res) => {
           consistencyCount,
           consistencyPercent,
           videosAnalyzed,
-          evidenceLevel,
-          evidenceLabel
+          performancePattern,
+          performanceLabel,
+          sampleLabel
         };
       })
       .filter(ch =>
@@ -278,14 +286,17 @@ module.exports = async (req, res) => {
         ch.ratio !== null &&
         ch.ratio >= 1.0
       )
-      // Primero priorizamos el rendimiento típico, después su consistencia,
-      // el tamaño de la muestra y finalmente la actualidad.
-      .sort((a, b) =>
-        (b.medianRatio - a.medianRatio) ||
-        (b.consistencyPercent - a.consistencyPercent) ||
-        (b.videosAnalyzed - a.videosAnalyzed) ||
-        (new Date(b.latestPublishedAt) - new Date(a.latestPublishedAt))
-      )
+      // Priorizamos primero los patrones repetibles. Los hallazgos puntuales
+      // siguen apareciendo, pero quedan diferenciados y debajo de señales
+      // respaldadas por más videos de la muestra.
+      .sort((a, b) => {
+        const patternRank = { consistent: 3, repeated: 2, isolated: 1 };
+        return (patternRank[b.performancePattern] - patternRank[a.performancePattern]) ||
+          (b.medianRatio - a.medianRatio) ||
+          (b.consistencyPercent - a.consistencyPercent) ||
+          (b.videosAnalyzed - a.videosAnalyzed) ||
+          (new Date(b.latestPublishedAt) - new Date(a.latestPublishedAt));
+      })
       .slice(0, 25);
 
     return res.status(200).json({
