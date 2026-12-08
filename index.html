@@ -276,7 +276,7 @@
     <span class="dot"></span>
     <h1>PISTA<span>.</span></h1>
   </div>
-  <span class="settings-btn" style="cursor:default;">Sin registro · Gratis</span>
+  <span class="settings-btn" id="creditBalance" style="cursor:default;" aria-live="polite">Créditos: --</span>
 </header>
 
 <div class="tabs">
@@ -349,7 +349,7 @@
   </h3>
   <p style="color:var(--muted);font-size:14px;margin-bottom:22px;line-height:1.55;">
     Anotate y te avisamos cuando Pista Premium esté disponible.<br>
-    Búsquedas ilimitadas, Diamantes en bruto y futuras funciones premium.
+    El plan Premium previsto tendrá 20 créditos diarios. El plan gratuito mantiene 8 créditos diarios.
   </p>
 
   <form id="emailForm" action="https://formspree.io/f/mkjwbded" method="POST"
@@ -376,21 +376,20 @@
 
 <script>
 const statusEl = document.getElementById('status');
-const DAILY_LIMIT = 8;
+const creditBalanceEl = document.getElementById('creditBalance');
 
-function getUsageToday(){
-  const today = new Date().toISOString().slice(0,10);
-  try{
-    const raw = JSON.parse(localStorage.getItem('pista_usage') || '{}');
-    return raw.date === today ? raw.count : 0;
-  }catch(e){ return 0; }
+function updateCreditBalance(usage){
+  if(!usage || typeof usage.remaining !== 'number' || typeof usage.limit !== 'number') return;
+  const planLabel = usage.plan === 'premium' ? 'Premium' : 'Gratis';
+  creditBalanceEl.textContent = `${usage.remaining}/${usage.limit} créditos · ${planLabel}`;
+  creditBalanceEl.title = usage.resetAt
+    ? `El saldo se reinicia: ${new Date(usage.resetAt).toLocaleString('es-AR')}`
+    : 'Saldo diario de créditos';
 }
 
-function bumpUsageToday(){
-  const today = new Date().toISOString().slice(0,10);
-  const current = getUsageToday();
-  try{ localStorage.setItem('pista_usage', JSON.stringify({date: today, count: current + 1})); }catch(e){}
-  return current + 1;
+function remainingMessage(usage){
+  if(!usage || typeof usage.remaining !== 'number') return '';
+  return `Te quedan ${usage.remaining} de ${usage.limit} créditos hoy.`;
 }
 
 function setStatus(msg, isError){
@@ -447,12 +446,6 @@ async function runSearch(){
   const order = document.getElementById('sortOrder').value;
   if(!q){ setStatus('Escribí un tema para buscar.', true); return; }
 
-  const usedToday = getUsageToday();
-  if(usedToday >= DAILY_LIMIT){
-    setStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
-    return;
-  }
-
   const btn = document.getElementById('searchBtn');
   btn.disabled = true;
   setStatus('Buscando en YouTube...');
@@ -467,10 +460,11 @@ async function runSearch(){
       `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`
     );
     const data = await res.json();
+    updateCreditBalance(data.usage);
     if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
 
     if(!data.videos || data.videos.length === 0){
-      setStatus('No se encontraron videos para ese tema.', true);
+      setStatus(`No se encontraron videos para ese tema. ${remainingMessage(data.usage)}`, true);
       btn.disabled = false;
       return;
     }
@@ -483,8 +477,7 @@ async function runSearch(){
     });
 
     renderResults(q, data.totalResults, videos);
-    const remaining = DAILY_LIMIT - bumpUsageToday();
-    setStatus(`Listo. ${videos.length} videos analizados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    setStatus(`Listo. ${videos.length} videos analizados. ${remainingMessage(data.usage)}`);
   }catch(err){
     setStatus('Error: ' + err.message, true);
   }
@@ -572,12 +565,6 @@ async function runUnderdogSearch(){
   const q = document.getElementById('underdogQuery').value.trim();
   if(!q){ setUnderdogStatus('Escribí un tema para buscar.', true); return; }
 
-  const usedToday = getUsageToday();
-  if(usedToday >= DAILY_LIMIT){
-    setUnderdogStatus(`Llegaste al límite de ${DAILY_LIMIT} búsquedas gratis por hoy. Volvé mañana.`, true);
-    return;
-  }
-
   const btn = document.getElementById('underdogBtn');
   btn.disabled = true;
   setUnderdogStatus('Buscando canales...');
@@ -586,16 +573,16 @@ async function runUnderdogSearch(){
   try{
     const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`);
     const data = await res.json();
+    updateCreditBalance(data.usage);
     if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
 
     if(!data.channels || data.channels.length === 0){
-      setUnderdogStatus('No se encontraron diamantes en bruto claros para ese tema.', true);
+      setUnderdogStatus(`No se encontraron diamantes en bruto claros para ese tema. ${remainingMessage(data.usage)}`, true);
       btn.disabled = false;
       return;
     }
 
-    const remaining = DAILY_LIMIT - bumpUsageToday();
-    setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. (te quedan ${Math.max(remaining,0)} hoy)`);
+    setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. ${remainingMessage(data.usage)}`);
 
     const list = document.getElementById('underdogList');
 

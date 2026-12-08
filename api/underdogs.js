@@ -1,5 +1,22 @@
 const { checkAndIncrement } = require('./_rateLimit');
 
+function usagePayload(limit) {
+  return {
+    plan: limit.plan,
+    used: limit.used,
+    limit: limit.limit,
+    remaining: limit.remaining,
+    globalRemaining: limit.globalRemaining,
+    resetAt: limit.resetAt
+  };
+}
+
+function limitMessage(limit) {
+  return limit.reason === 'global_limit'
+    ? 'Pista alcanzó el límite operativo diario. Volvé a probar después del reinicio.'
+    : `Llegaste al límite de ${limit.limit} créditos de hoy. Volvé mañana.`;
+}
+
 const ALLOWED_ORIGIN = 'https://pista-app-seven.vercel.app';
 
 function setCors(req, res) {
@@ -30,19 +47,20 @@ module.exports = async (req, res) => {
       });
     }
 
-    const limit = await checkAndIncrement(req);
-
-    if (!limit.allowed) {
-      return res.status(429).json({
-        error: 'Llegaste al límite de 8 búsquedas gratis por hoy. Volvé mañana.'
-      });
-    }
-
     const API_KEY = process.env.YOUTUBE_API_KEY;
 
     if (!API_KEY) {
       return res.status(500).json({
         error: 'El servidor no tiene configurada la clave de YouTube.'
+      });
+    }
+
+    // La primera página consume un crédito; la segunda se reserva solo si se solicita.
+    let limit = await checkAndIncrement(req);
+    if (!limit.allowed) {
+      return res.status(429).json({
+        error: limitMessage(limit),
+        usage: usagePayload(limit)
       });
     }
 
@@ -57,6 +75,12 @@ module.exports = async (req, res) => {
     let nextPageToken = null;
 
     for (let page = 0; page < 2; page++) {
+      if (page === 1) {
+        const secondPageLimit = await checkAndIncrement(req);
+        if (!secondPageLimit.allowed) break;
+        limit = secondPageLimit;
+      }
+
       const pageTokenParam = nextPageToken
         ? `&pageToken=${encodeURIComponent(nextPageToken)}`
         : '';
@@ -78,12 +102,14 @@ module.exports = async (req, res) => {
 
         if (reason === 'quotaExceeded') {
           return res.status(429).json({
-            error: 'Se alcanzó el límite diario de búsquedas gratis. Probá de nuevo mañana.'
+            error: 'YouTube alcanzó su cuota diaria. Probá de nuevo después del reinicio.',
+            usage: usagePayload(limit)
           });
         }
 
         return res.status(500).json({
-          error: searchData.error.message
+          error: searchData.error.message,
+          usage: usagePayload(limit)
         });
       }
 
@@ -101,7 +127,8 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         channels: [],
         remaining: limit.remaining,
-        premium: limit.premium
+        premium: limit.premium,
+        usage: usagePayload(limit)
       });
     }
 
@@ -302,11 +329,12 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       channels,
       remaining: limit.remaining,
-      premium: limit.premium
+      premium: limit.premium,
+      usage: usagePayload(limit)
     });
 
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: err.message
     });
   }
