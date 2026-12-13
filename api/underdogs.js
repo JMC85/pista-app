@@ -12,9 +12,9 @@ function usagePayload(limit) {
 }
 
 function limitMessage(limit) {
-  return limit.reason === 'global_limit'
-    ? 'Pista alcanzó el límite operativo diario. Volvé a probar después del reinicio.'
-    : `Llegaste al límite de ${limit.limit} créditos de hoy. Volvé mañana.`;
+  if (limit.reason === 'global_limit') return 'Pista alcanzó el límite operativo diario. Volvé a probar después del reinicio.';
+  if (limit.reason === 'ip_limit') return 'Esta conexión alcanzó el límite de uso compartido de hoy. Probá desde otra conexión o después del reinicio.';
+  return `Llegaste al límite de ${limit.limit} créditos de hoy. Volvé mañana.`;
 }
 
 const ALLOWED_ORIGIN = 'https://pista-app-seven.vercel.app';
@@ -28,7 +28,7 @@ function setCors(req, res) {
 
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Pista-Client');
 }
 
 module.exports = async (req, res) => {
