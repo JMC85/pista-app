@@ -1,11 +1,12 @@
 // api/_rateLimit.js
-// Reserva atómica de créditos por IP y protege la cuota global de YouTube.
+// Créditos por navegador, protección contra abuso por IP y límite global.
 
 const crypto = require('crypto');
 
 const FREE_DAILY_LIMIT = 8;
 const PREMIUM_DAILY_LIMIT = 20;
 const GLOBAL_DAILY_LIMIT = 80;
+const IP_DAILY_LIMIT = 32;
 const TIME_ZONE = 'America/Los_Angeles';
 
 function pacificDateParts(date) {
@@ -61,26 +62,31 @@ function getPacificDayWindow(now = new Date()) {
 
 const RESERVE_SCRIPT = `
 local userCount = tonumber(redis.call('GET', KEYS[1]) or '0')
-local globalCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+local ipCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+local globalCount = tonumber(redis.call('GET', KEYS[3]) or '0')
 local userLimit = tonumber(ARGV[1])
-local globalLimit = tonumber(ARGV[2])
-local ttl = tonumber(ARGV[3])
-
-if userCount >= userLimit then
-  return {0, userCount, globalCount, 1}
-end
-
-if globalCount >= globalLimit then
-  return {0, userCount, globalCount, 2}
-end
-
+local ipLimit = tonumber(ARGV[2])
+local globalLimit = tonumber(ARGV[3])
+local ttl = tonumber(ARGV[4])
+if userCount >= userLimit then return {0,userCount,ipCount,globalCount,1} end
+if ipCount >= ipLimit then return {0,userCount,ipCount,globalCount,2} end
+if globalCount >= globalLimit then return {0,userCount,ipCount,globalCount,3} end
 userCount = redis.call('INCR', KEYS[1])
-globalCount = redis.call('INCR', KEYS[2])
+ipCount = redis.call('INCR', KEYS[2])
+globalCount = redis.call('INCR', KEYS[3])
 if userCount == 1 then redis.call('EXPIRE', KEYS[1], ttl) end
-if globalCount == 1 then redis.call('EXPIRE', KEYS[2], ttl) end
-
-return {1, userCount, globalCount, 0}
+if ipCount == 1 then redis.call('EXPIRE', KEYS[2], ttl) end
+if globalCount == 1 then redis.call('EXPIRE', KEYS[3], ttl) end
+return {1,userCount,ipCount,globalCount,0}
 `;
+
+function getClientHash(req, ipHash) {
+  const id = req.headers['x-pista-client'];
+  if (typeof id === 'string' && /^[a-f0-9-]{16,80}$/i.test(id)) {
+    return crypto.createHash('sha256').update(id).digest('hex').slice(0, 32);
+  }
+  return ipHash;
+}
 
 async function checkAndIncrement(req) {
   const url = process.env.KV_REST_API_URL;
@@ -108,7 +114,9 @@ async function checkAndIncrement(req) {
   const premium = Boolean(realCode && providedCode && providedCode === realCode);
   const userLimit = premium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
-  const userKey = `pista:credits:${dayKey}:ip:${ipHash}`;
+  const clientHash = getClientHash(req, ipHash);
+  const userKey = `pista:credits:${dayKey}:client:${clientHash}`;
+  const ipKey = `pista:credits:${dayKey}:ip:${ipHash}`;
   const globalKey = `pista:credits:${dayKey}:global`;
 
   let response;
@@ -122,10 +130,12 @@ async function checkAndIncrement(req) {
       body: JSON.stringify([
         'EVAL',
         RESERVE_SCRIPT,
-        2,
+        3,
         userKey,
+        ipKey,
         globalKey,
         userLimit,
+        IP_DAILY_LIMIT,
         GLOBAL_DAILY_LIMIT,
         ttlSeconds
       ])
@@ -143,21 +153,23 @@ async function checkAndIncrement(req) {
   }
 
   const payload = await response.json();
-  if (payload.error || !Array.isArray(payload.result) || payload.result.length < 4) {
+  if (payload.error || !Array.isArray(payload.result) || payload.result.length < 5) {
     const unavailable = new Error('La respuesta del sistema de créditos no es válida.');
     unavailable.statusCode = 503;
     throw unavailable;
   }
 
-  const [allowedFlag, used, globalUsed, denialCode] = payload.result.map(Number);
+  const [allowedFlag, used, ipUsed, globalUsed, denialCode] = payload.result.map(Number);
   const allowed = allowedFlag === 1;
 
   return {
     allowed,
-    reason: denialCode === 1 ? 'user_limit' : denialCode === 2 ? 'global_limit' : null,
+    reason: denialCode === 1 ? 'user_limit' : denialCode === 2 ? 'ip_limit' : denialCode === 3 ? 'global_limit' : null,
     used,
     limit: userLimit,
     remaining: Math.max(userLimit - used, 0),
+    ipUsed,
+    ipLimit: IP_DAILY_LIMIT,
     globalUsed,
     globalRemaining: Math.max(GLOBAL_DAILY_LIMIT - globalUsed, 0),
     premium,
@@ -169,8 +181,9 @@ async function checkAndIncrement(req) {
 
 const STATUS_SCRIPT = `
 local userCount = tonumber(redis.call('GET', KEYS[1]) or '0')
-local globalCount = tonumber(redis.call('GET', KEYS[2]) or '0')
-return {userCount, globalCount}
+local ipCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+local globalCount = tonumber(redis.call('GET', KEYS[3]) or '0')
+return {userCount,ipCount,globalCount}
 `;
 
 async function getCreditStatus(req) {
@@ -191,7 +204,9 @@ async function getCreditStatus(req) {
   const realCode = process.env.PREMIUM_CODE;
   const premium = Boolean(realCode && providedCode && providedCode === realCode);
   const userLimit = premium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
-  const userKey = `pista:credits:${dayKey}:ip:${ipHash}`;
+  const clientHash = getClientHash(req, ipHash);
+  const userKey = `pista:credits:${dayKey}:client:${clientHash}`;
+  const ipKey = `pista:credits:${dayKey}:ip:${ipHash}`;
   const globalKey = `pista:credits:${dayKey}:global`;
 
   let response;
@@ -202,7 +217,7 @@ async function getCreditStatus(req) {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(['EVAL', STATUS_SCRIPT, 2, userKey, globalKey])
+      body: JSON.stringify(['EVAL', STATUS_SCRIPT, 3, userKey, ipKey, globalKey])
     });
   } catch (error) {
     const unavailable = new Error('No se pudo consultar el saldo de créditos. Probá de nuevo más tarde.');
@@ -217,13 +232,13 @@ async function getCreditStatus(req) {
   }
 
   const payload = await response.json();
-  if (payload.error || !Array.isArray(payload.result) || payload.result.length < 2) {
+  if (payload.error || !Array.isArray(payload.result) || payload.result.length < 3) {
     const unavailable = new Error('La respuesta del sistema de créditos no es válida.');
     unavailable.statusCode = 503;
     throw unavailable;
   }
 
-  const [used, globalUsed] = payload.result.map(Number);
+  const [used, ipUsed, globalUsed] = payload.result.map(Number);
   if (!Number.isFinite(used) || !Number.isFinite(globalUsed)) {
     const unavailable = new Error('La respuesta del sistema de créditos no es válida.');
     unavailable.statusCode = 503;
@@ -235,6 +250,8 @@ async function getCreditStatus(req) {
     used,
     limit: userLimit,
     remaining: Math.max(userLimit - used, 0),
+    ipUsed,
+    ipLimit: IP_DAILY_LIMIT,
     globalUsed,
     globalRemaining: Math.max(GLOBAL_DAILY_LIMIT - globalUsed, 0),
     premium,
@@ -247,5 +264,6 @@ module.exports = {
   getCreditStatus,
   FREE_DAILY_LIMIT,
   PREMIUM_DAILY_LIMIT,
-  GLOBAL_DAILY_LIMIT
+  GLOBAL_DAILY_LIMIT,
+  IP_DAILY_LIMIT
 };
