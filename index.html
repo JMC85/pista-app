@@ -279,6 +279,25 @@
     #emailForm input[type=email]{width:100%;min-width:0 !important;flex:1 1 100%;}
     #emailForm button{width:100%;min-height:48px;padding:12px 22px !important;}
   }
+
+  /* Mobile card redesign: explicit grid areas prevent the text column from collapsing */
+  @media screen and (max-width: 1100px) {
+    a.underdog-card {
+      display: grid !important;
+      grid-template-columns: minmax(58px, 72px) 42px minmax(0, 1fr) !important;
+      grid-template-areas: "ratio avatar thumb" "body body body" !important;
+      align-items: center !important; column-gap: 12px !important; row-gap: 14px !important;
+      width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; padding: 14px !important;
+    }
+    a.underdog-card > .underdog-ratio { grid-area: ratio !important; min-width: 0 !important; width: auto !important; font-size: 20px !important; text-align: center !important; }
+    a.underdog-card > img.channel-thumb { grid-area: avatar !important; width: 40px !important; height: 40px !important; justify-self: center !important; }
+    a.underdog-card > img.video-thumb { grid-area: thumb !important; display: block !important; width: 100% !important; max-width: 150px !important; height: auto !important; aspect-ratio: 16 / 9 !important; object-fit: cover !important; justify-self: start !important; }
+    a.underdog-card > .body { grid-area: body !important; display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+    a.underdog-card .title { font-size: 15px !important; line-height: 1.4 !important; white-space: normal !important; overflow-wrap: anywhere !important; margin-bottom: 8px !important; }
+    a.underdog-card .meta, a.underdog-card .underdog-metrics { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 5px !important; width: 100% !important; font-size: 12px !important; line-height: 1.5 !important; overflow-wrap: anywhere !important; }
+    a.underdog-card .underdog-evidence { display: inline-block !important; max-width: 100% !important; box-sizing: border-box !important; white-space: normal !important; overflow-wrap: anywhere !important; margin-top: 10px !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -390,6 +409,30 @@
 const statusEl = document.getElementById('status');
 const creditBalanceEl = document.getElementById('creditBalance');
 
+// Identificador anónimo persistente por navegador; no requiere registro.
+const PISTA_CLIENT_KEY = 'pista_client_id_v1';
+let pistaClientId;
+function getPistaClientId(){
+  if(pistaClientId) return pistaClientId;
+  try{
+    pistaClientId = localStorage.getItem(PISTA_CLIENT_KEY);
+    if(!pistaClientId){
+      pistaClientId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+      localStorage.setItem(PISTA_CLIENT_KEY,pistaClientId);
+    }
+  }catch(err){
+    pistaClientId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+  }
+  return pistaClientId;
+}
+function pistaRequestHeaders(){
+  return {'X-Pista-Client': getPistaClientId()};
+}
+
 function updateCreditBalance(usage){
   if(!usage || typeof usage.remaining !== 'number' || typeof usage.limit !== 'number') return;
   const planLabel = usage.plan === 'premium' ? 'Premium' : 'Gratis';
@@ -401,7 +444,7 @@ function updateCreditBalance(usage){
 
 async function loadCreditBalance(){
   try{
-    const res = await fetch('/api/credits', { cache: 'no-store' });
+    const res = await fetch('/api/credits', { cache: 'no-store', headers: pistaRequestHeaders() });
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'No se pudo consultar el saldo.');
     updateCreditBalance(data.usage);
@@ -483,7 +526,8 @@ async function runSearch(){
   try{
     const apiOrder = order === 'recent' ? 'date' : 'relevance';
     const res = await fetch(
-      `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`
+      `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`,
+      { headers: pistaRequestHeaders() }
     );
     const data = await res.json();
     updateCreditBalance(data.usage);
@@ -597,7 +641,7 @@ async function runUnderdogSearch(){
   document.getElementById('underdogList').innerHTML = '';
 
   try{
-    const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`);
+    const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`, { headers: pistaRequestHeaders() });
     const data = await res.json();
     updateCreditBalance(data.usage);
     if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
