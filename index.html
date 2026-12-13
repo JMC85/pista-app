@@ -390,6 +390,30 @@
 const statusEl = document.getElementById('status');
 const creditBalanceEl = document.getElementById('creditBalance');
 
+// Identificador anónimo persistente por navegador; no requiere registro.
+const PISTA_CLIENT_KEY = 'pista_client_id_v1';
+let pistaClientId;
+function getPistaClientId(){
+  if(pistaClientId) return pistaClientId;
+  try{
+    pistaClientId = localStorage.getItem(PISTA_CLIENT_KEY);
+    if(!pistaClientId){
+      pistaClientId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+      localStorage.setItem(PISTA_CLIENT_KEY,pistaClientId);
+    }
+  }catch(err){
+    pistaClientId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+  }
+  return pistaClientId;
+}
+function pistaRequestHeaders(){
+  return {'X-Pista-Client': getPistaClientId()};
+}
+
 function updateCreditBalance(usage){
   if(!usage || typeof usage.remaining !== 'number' || typeof usage.limit !== 'number') return;
   const planLabel = usage.plan === 'premium' ? 'Premium' : 'Gratis';
@@ -401,7 +425,7 @@ function updateCreditBalance(usage){
 
 async function loadCreditBalance(){
   try{
-    const res = await fetch('/api/credits', { cache: 'no-store' });
+    const res = await fetch('/api/credits', { cache: 'no-store', headers: pistaRequestHeaders() });
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'No se pudo consultar el saldo.');
     updateCreditBalance(data.usage);
@@ -483,7 +507,8 @@ async function runSearch(){
   try{
     const apiOrder = order === 'recent' ? 'date' : 'relevance';
     const res = await fetch(
-      `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`
+      `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`,
+      { headers: pistaRequestHeaders() }
     );
     const data = await res.json();
     updateCreditBalance(data.usage);
@@ -597,7 +622,7 @@ async function runUnderdogSearch(){
   document.getElementById('underdogList').innerHTML = '';
 
   try{
-    const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`);
+    const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`, { headers: pistaRequestHeaders() });
     const data = await res.json();
     updateCreditBalance(data.usage);
     if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
