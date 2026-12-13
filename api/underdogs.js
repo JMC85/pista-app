@@ -55,7 +55,8 @@ module.exports = async (req, res) => {
       });
     }
 
-    // La primera página consume un crédito; la segunda se reserva solo si se solicita.
+    // Cada búsqueda iniciada por el usuario consume un solo crédito,
+    // aunque internamente consultemos hasta dos páginas de YouTube.
     let limit = await checkAndIncrement(req);
     if (!limit.allowed) {
       return res.status(429).json({
@@ -75,12 +76,6 @@ module.exports = async (req, res) => {
     let nextPageToken = null;
 
     for (let page = 0; page < 2; page++) {
-      if (page === 1) {
-        const secondPageLimit = await checkAndIncrement(req);
-        if (!secondPageLimit.allowed) break;
-        limit = secondPageLimit;
-      }
-
       const pageTokenParam = nextPageToken
         ? `&pageToken=${encodeURIComponent(nextPageToken)}`
         : '';
