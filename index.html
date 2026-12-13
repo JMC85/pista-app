@@ -283,6 +283,59 @@
     #emailForm input[type=email]{width:100%;min-width:0 !important;flex:1 1 100%;}
     #emailForm button{width:100%;min-height:48px;padding:12px 22px !important;}
   }
+
+  /* Las tarjetas de Diamantes se apilan también en móviles con viewport amplio */
+  @media (max-width:1100px){
+    .underdog-card{
+      grid-template-columns:64px 42px minmax(0,1fr);
+      gap:10px;
+      padding:14px;
+      align-items:center;
+    }
+    .underdog-card .underdog-ratio{
+      grid-column:1;
+      grid-row:1;
+      font-size:20px;
+      align-self:center;
+    }
+    .underdog-card img.channel-thumb{
+      grid-column:2;
+      grid-row:1;
+      width:40px;
+      height:40px;
+    }
+    .underdog-card img.video-thumb{
+      grid-column:3;
+      grid-row:1;
+      width:100%;
+      max-width:112px;
+      height:63px;
+      justify-self:start;
+    }
+    .underdog-card .body{
+      grid-column:1/-1;
+      grid-row:2;
+      width:100%;
+      min-width:0;
+    }
+    .underdog-card .title{
+      font-size:14px;
+      white-space:normal;
+      line-height:1.4;
+    }
+    .underdog-ratio .lbl{
+      font-size:8px;
+      line-height:1.3;
+    }
+    .underdog-card .meta,.underdog-metrics{
+      font-size:11px;
+      gap:6px 10px;
+    }
+    .underdog-evidence{
+      white-space:normal;
+      max-width:100%;
+    }
+  }
 </style>
 </head>
 <body>
