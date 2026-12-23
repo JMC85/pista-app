@@ -531,9 +531,6 @@ document.getElementById('query').addEventListener('keydown', e => {
   if(e.key === 'Enter') runSearch();
 });
 document.getElementById('searchBtn').onclick = runSearch;
-document.getElementById('sortOrder').addEventListener('change', () => {
-  if(lastSearchTerm) runSearch(true);
-});
 document.getElementById('durationFilter').addEventListener('change', applyDurationFilter);
 
 let lastSearchTerm = '';
@@ -554,8 +551,8 @@ function applyDurationFilter(){
 
 let lastUsage = null;
 
-async function runSearch(keepQuery = false){
-  const q = keepQuery ? lastSearchTerm : document.getElementById('query').value.trim();
+async function runSearch(){
+  const q = document.getElementById('query').value.trim();
   const order = document.getElementById('sortOrder').value;
   if(!q){ setStatus('Escribí un tema para buscar.', true); return; }
 
