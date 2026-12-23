@@ -28,11 +28,12 @@ function limitMessage(limit) {
 }
 
 function durationInSeconds(isoDuration) {
-  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(isoDuration || '');
+  const match = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(isoDuration || '');
   if (!match) return 0;
-  return (Number(match[1] || 0) * 3600) +
-    (Number(match[2] || 0) * 60) +
-    Number(match[3] || 0);
+  return (Number(match[1] || 0) * 86400) +
+    (Number(match[2] || 0) * 3600) +
+    (Number(match[3] || 0) * 60) +
+    Number(match[4] || 0);
 }
 
 module.exports = async (req, res) => {
