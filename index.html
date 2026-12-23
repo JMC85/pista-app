@@ -298,6 +298,21 @@
     a.underdog-card .underdog-evidence { display: inline-block !important; max-width: 100% !important; box-sizing: border-box !important; white-space: normal !important; overflow-wrap: anywhere !important; margin-top: 10px !important; }
   }
 
+
+  .results{display:none;max-width:1100px;margin:34px auto 0;grid-template-columns:1fr;gap:16px;}
+  .results.show{display:block;}
+  .video-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+  .video-card{align-items:flex-start;min-width:0;}
+  .video-card img{width:148px;height:84px;}
+  .video-card .body{min-width:0;}
+  .video-card .title{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;}
+  .video-card .meta{gap:6px 10px;}
+  .duration-note{color:var(--muted);font-size:11px;margin:10px auto 0;max-width:640px;}
+  @media(max-width:760px){
+    .video-list{grid-template-columns:1fr;}
+    .video-card img{width:112px;height:63px;}
+  }
+
 </style>
 </head>
 <body>
@@ -310,68 +325,41 @@
   <span class="settings-btn" id="creditBalance" style="cursor:default;" aria-live="polite">Créditos: --</span>
 </header>
 
-<div class="tabs">
-  <button class="tab-btn active" id="tabKeywords" onclick="switchTab('keywords')">Investigar tema</button>
-  <button class="tab-btn" id="tabUnderdogs" onclick="switchTab('underdogs')">Diamantes en bruto</button>
-</div>
+
 
 <main>
-  <div class="tab-panel active" id="panelKeywords">
-    <div class="hero">
-      <div class="eyebrow">Investigación de palabras clave</div>
-      <h2>Encontrá ideas de videos para YouTube antes de prender la cámara</h2>
-      <p>Explorá videos reales sobre un tema, compará su rendimiento y descubrí qué enfoques aparecen en los resultados de YouTube.</p>
-      <div class="search-row">
-        <input type="text" id="query" placeholder="ej: rutina de espalda en casa" aria-label="Tema o palabra clave para investigar" autofocus />
-        <button id="searchBtn">Buscar</button>
-      </div>
-      <div class="sort-controls">
-        <label for="sortOrder">Ordenar resultados:</label>
-        <select id="sortOrder">
-          <option value="views">Más vistas</option>
-          <option value="recent">Más recientes</option>
-        </select>
-      </div>
-      <div id="status" role="status" aria-live="polite"></div>
-      <div id="emptyHint" class="empty-state" style="max-width:640px;margin:28px auto 0;">
-        Escribí una idea de video y tocá <strong>Buscar</strong>.<br>
-        Pista analiza una muestra de videos para ayudarte a entender qué está apareciendo y cómo rinde.
-      </div>
+  <section class="hero">
+    <div class="eyebrow">Descubrimiento de videos</div>
+    <h2>Encontrá el tema antes de prender la cámara</h2>
+    <p>Explorá videos de YouTube que pueden inspirar tu próximo contenido. Shorts y videos tradicionales aparecen juntos, sin clasificaciones inventadas.</p>
+    <div class="search-row">
+      <input type="text" id="query" placeholder="Ej.: ideas de cenas económicas" aria-label="Tema para buscar videos" autofocus />
+      <button id="searchBtn">Buscar</button>
     </div>
-
-    <div class="results" id="results">
-      <div class="panel">
-        <h3>Lectura de la búsqueda</h3>
-        <div class="stat-row"><span class="k">Videos en la muestra</span><span class="v" id="statTotal">--</span></div>
-        <div class="stat-row"><span class="k">Resultados estimados en YouTube</span><span class="v" id="statResults">--</span></div>
-        <div class="stat-row"><span class="k">Mediana de vistas</span><span class="v" id="statMedViews">--</span></div>
-        <div class="stat-row"><span class="k">Rango central de vistas</span><span class="v" id="statRange">--</span></div>
-        <div class="stat-row"><span class="k">Promedio de vistas</span><span class="v" id="statAvgViews">--</span></div>
-        <div class="stat-row"><span class="k">Publicados últimos 6 meses</span><span class="v" id="statRecent">--</span></div>
-        <div class="verdict" id="verdict"></div>
-        <p class="diagnostic-note">Los resultados estimados no equivalen a volumen de búsquedas ni miden por sí solos la dificultad de posicionamiento. Las métricas describen únicamente los videos incluidos en esta muestra.</p>
-        <h3 style="margin-top:22px;">Tags frecuentes en la muestra</h3>
-        <div id="tagCloud" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-      </div>
-      <div class="video-list" id="videoList"></div>
+    <div class="sort-controls">
+      <label for="sortOrder">Ordenar:</label>
+      <select id="sortOrder">
+        <option value="relevance">Relevantes</option>
+        <option value="date">Más recientes</option>
+        <option value="viewCount">Más visualizaciones</option>
+      </select>
+      <label for="durationFilter">Duración:</label>
+      <select id="durationFilter">
+        <option value="all">Todos</option>
+        <option value="upToThree">Hasta 3 minutos</option>
+        <option value="overThree">Más de 3 minutos</option>
+      </select>
     </div>
-  </div>
-
-  <div class="tab-panel" id="panelUnderdogs">
-    <div class="hero">
-      <div class="eyebrow">Diamantes en bruto</div>
-      <h2>Encontrá canales chicos que están destacando</h2>
-      <p>Descubrí creadores cuyos videos consiguen resultados superiores al tamaño de su audiencia y evaluá si ese rendimiento se repite.</p>
-      <div class="search-row">
-        <input type="text" id="underdogQuery" placeholder="ej: rutina de espalda en casa" aria-label="Tema para encontrar canales pequeños" />
-        <button id="underdogBtn">Buscar</button>
-      </div>
-      <div id="underdogStatus" role="status" aria-live="polite"></div>
+    <p class="duration-note">El filtro distingue duraciones, no identifica oficialmente qué videos son Shorts.</p>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="emptyHint" class="empty-state" style="max-width:640px;margin:28px auto 0;">
+      Escribí un tema y tocá <strong>Buscar</strong>.<br>
+      PISTA te mostrará hasta 20 videos publicados durante los últimos 12 meses.
     </div>
-    <div class="underdog-sample-note">Los indicadores se calculan con los videos encontrados para esta búsqueda durante los últimos 12 meses. Los hallazgos puntuales se distinguen de las señales repetidas; la muestra no necesariamente incluye todos los videos del canal.</div>
-    <div id="underdogList" style="max-width:760px;margin:20px auto 0;"></div>
-  </div>
-
+  </section>
+  <section class="results" id="results" aria-live="polite">
+    <div class="video-list" id="videoList"></div>
+  </section>
 </main>
 
 <section style="max-width:560px;margin:50px auto 30px;text-align:center;padding:0 20px;" aria-labelledby="premiumHeading">
@@ -380,7 +368,7 @@
   </h3>
   <p style="color:var(--muted);font-size:14px;margin-bottom:22px;line-height:1.55;">
     Anotate y te avisamos cuando Pista Premium esté disponible.<br>
-    El plan Premium previsto tendrá 20 créditos diarios. El plan gratuito mantiene 8 créditos diarios.
+
   </p>
 
   <form id="emailForm" action="https://formspree.io/f/mkjwbded" method="POST"
@@ -402,7 +390,7 @@
 </section>
 
 <footer>
-  PISTA · Herramienta gratuita para investigar temas de YouTube
+  PISTA · Descubrimiento de videos para YouTube
 </footer>
 
 <script>
@@ -510,6 +498,59 @@ function fmtVelocity(views, publishedAt){
 document.getElementById('query').addEventListener('keydown', e => { if(e.key === 'Enter') runSearch(); });
 document.getElementById('searchBtn').onclick = runSearch;
 
+function formatDuration(seconds){
+  const total = Math.max(0, Number(seconds) || 0);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if(hours > 0) return `${hours}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  return `${minutes}:${String(secs).padStart(2,'0')}`;
+}
+
+function renderResults(videos){
+  const list = document.getElementById('videoList');
+  list.innerHTML = videos.map((v, i) => `
+    <a class="video-card" href="https://youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">
+      <span class="rank">${i+1}</span>
+      <img src="${escapeHTML(v.thumb || '')}" alt="" loading="lazy" />
+      <div class="body">
+        <div class="title">${escapeHTML(v.title)}</div>
+        <div class="meta">
+          <span class="views">${fmtViews(v.views)} vistas</span>
+          <span>${formatDuration(v.durationSeconds)} de duración</span>
+          <span>${escapeHTML(v.channel)}</span>
+          <span>${fmtDate(v.publishedAt)}</span>
+        </div>
+      </div>
+    </a>
+  `).join('');
+  document.getElementById('results').classList.add('show');
+}
+
+document.getElementById('query').addEventListener('keydown', e => {
+  if(e.key === 'Enter') runSearch();
+});
+document.getElementById('searchBtn').onclick = runSearch;
+document.getElementById('durationFilter').addEventListener('change', applyDurationFilter);
+
+let lastSearchTerm = '';
+let lastVideos = [];
+
+function applyDurationFilter(){
+  const filter = document.getElementById('durationFilter').value;
+  let videos = lastVideos;
+  if(filter === 'upToThree') videos = videos.filter(v => v.durationSeconds <= 180);
+  if(filter === 'overThree') videos = videos.filter(v => v.durationSeconds > 180);
+  renderResults(videos);
+  if(lastVideos.length && !videos.length){
+    setStatus('No hay videos en esta búsqueda que coincidan con ese filtro.', true);
+  } else if(lastVideos.length){
+    setStatus(`Mostrando ${videos.length} de ${lastVideos.length} videos. ${remainingMessage(lastUsage)}`);
+  }
+}
+
+let lastUsage = null;
+
 async function runSearch(){
   const q = document.getElementById('query').value.trim();
   const order = document.getElementById('sortOrder').value;
@@ -517,169 +558,36 @@ async function runSearch(){
 
   const btn = document.getElementById('searchBtn');
   btn.disabled = true;
-  setStatus('Buscando en YouTube...');
+  setStatus('Buscando videos en YouTube...');
   document.getElementById('results').classList.remove('show');
-
+  document.getElementById('videoList').innerHTML = '';
   const emptyHint = document.getElementById('emptyHint');
-  if (emptyHint) emptyHint.style.display = 'none';
+  if(emptyHint) emptyHint.style.display = 'none';
 
   try{
-    const apiOrder = order === 'recent' ? 'date' : 'relevance';
     const res = await fetch(
-      `/api/search?q=${encodeURIComponent(q)}&order=${apiOrder}`,
+      `/api/search?q=${encodeURIComponent(q)}&order=${encodeURIComponent(order)}`,
       { headers: pistaRequestHeaders() }
     );
     const data = await res.json();
     updateCreditBalance(data.usage);
-    if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
+    if(!res.ok) throw new Error(data.error || 'Error al buscar.');
 
-    if(!data.videos || data.videos.length === 0){
+    lastSearchTerm = q;
+    lastVideos = data.videos || [];
+    lastUsage = data.usage || null;
+
+    if(!lastVideos.length){
       setStatus(`No se encontraron videos para ese tema. ${remainingMessage(data.usage)}`, true);
-      btn.disabled = false;
       return;
     }
 
-    const videos = data.videos.sort((a, b) => {
-      if(order === 'recent'){
-        return new Date(b.publishedAt) - new Date(a.publishedAt);
-      }
-      return b.views - a.views;
-    });
-
-    renderResults(q, data.totalResults, videos);
-    setStatus(`Listo. ${videos.length} videos analizados. ${remainingMessage(data.usage)}`);
+    applyDurationFilter();
   }catch(err){
     setStatus('Error: ' + err.message, true);
+  }finally{
+    btn.disabled = false;
   }
-  btn.disabled = false;
-}
-
-function renderResults(query, totalResults, videos){
-  const views = videos.map(v => v.views);
-  const avg = Math.round(views.reduce((a,b)=>a+b,0) / views.length);
-  const med = Math.round(median(views));
-  const lowerQuartile = percentile(views, 0.25);
-  const upperQuartile = percentile(views, 0.75);
-  const sixMonthsAgo = Date.now() - (1000*60*60*24*182);
-  const recentCount = videos.filter(v => new Date(v.publishedAt).getTime() > sixMonthsAgo).length;
-  const recentPercent = Math.round((recentCount / videos.length) * 100);
-
-  document.getElementById('statTotal').textContent = videos.length;
-  document.getElementById('statResults').textContent = fmtViews(totalResults || 0);
-  document.getElementById('statAvgViews').textContent = fmtViews(avg);
-  document.getElementById('statMedViews').textContent = fmtViews(med);
-  document.getElementById('statRange').textContent = `${fmtViews(lowerQuartile)}–${fmtViews(upperQuartile)}`;
-  document.getElementById('statRecent').textContent = `${recentCount} de ${videos.length} (${recentPercent}%)`;
-
-  const verdictText = `En esta muestra de ${videos.length} videos, la mitad obtuvo ${fmtViews(med)} vistas o menos y la otra mitad obtuvo esa cantidad o más. ${recentCount} videos (${recentPercent}%) fueron publicados en los últimos seis meses. Usá estos datos para comparar resultados y enfoques; no son una predicción de éxito.`;
-  document.getElementById('verdict').textContent = verdictText;
-
-  const list = document.getElementById('videoList');
-
-  list.innerHTML = videos.slice(0,15).map((v, i) => `
-    <a class="video-card" href="https://youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">
-      <span class="rank">${i+1}</span>
-      <img src="${escapeHTML(v.thumb)}" alt="" loading="lazy" />
-      <div class="body">
-        <div class="title">${escapeHTML(v.title)}</div>
-        <div class="meta">
-          <span class="views">${fmtViews(v.views)} vistas</span>
-          <span class="velocity">↑ ${fmtVelocity(v.views, v.publishedAt)}</span>
-          <span>${escapeHTML(v.channel)}</span>
-          <span>${fmtDate(v.publishedAt)}</span>
-        </div>
-      </div>
-    </a>
-  `).join('');
-
-  document.getElementById('results').classList.add('show');
-
-  const tagCounts = {};
-  videos.forEach(v => (v.tags || []).forEach(t => {
-    const key = String(t).toLowerCase();
-    tagCounts[key] = (tagCounts[key] || 0) + 1;
-  }));
-
-  const topTags = Object.entries(tagCounts).sort((a,b) => b[1] - a[1]).slice(0, 15);
-  const tagCloud = document.getElementById('tagCloud');
-
-  if(topTags.length === 0){
-    tagCloud.innerHTML = `<span class="tag-pill">Sin tags públicos para este tema</span>`;
-  } else {
-    tagCloud.innerHTML = topTags.map(([tag, count]) =>
-      `<span class="tag-pill">${escapeHTML(tag)} (${count})</span>`
-    ).join('');
-  }
-}
-
-// --- pestañas ---
-function switchTab(tab){
-  document.getElementById('tabKeywords').classList.toggle('active', tab === 'keywords');
-  document.getElementById('tabUnderdogs').classList.toggle('active', tab === 'underdogs');
-  document.getElementById('panelKeywords').classList.toggle('active', tab === 'keywords');
-  document.getElementById('panelUnderdogs').classList.toggle('active', tab === 'underdogs');
-}
-
-// --- buscador de diamantes en bruto ---
-const underdogStatusEl = document.getElementById('underdogStatus');
-
-function setUnderdogStatus(msg, isError){
-  underdogStatusEl.textContent = msg;
-  underdogStatusEl.className = isError ? 'error' : '';
-}
-
-document.getElementById('underdogBtn').onclick = runUnderdogSearch;
-document.getElementById('underdogQuery').addEventListener('keydown', e => { if(e.key === 'Enter') runUnderdogSearch(); });
-
-async function runUnderdogSearch(){
-  const q = document.getElementById('underdogQuery').value.trim();
-  if(!q){ setUnderdogStatus('Escribí un tema para buscar.', true); return; }
-
-  const btn = document.getElementById('underdogBtn');
-  btn.disabled = true;
-  setUnderdogStatus('Buscando canales...');
-  document.getElementById('underdogList').innerHTML = '';
-
-  try{
-    const res = await fetch(`/api/underdogs?q=${encodeURIComponent(q)}`, { headers: pistaRequestHeaders() });
-    const data = await res.json();
-    updateCreditBalance(data.usage);
-    if(!res.ok){ throw new Error(data.error || 'Error al buscar.'); }
-
-    if(!data.channels || data.channels.length === 0){
-      setUnderdogStatus(`No se encontraron diamantes en bruto claros para ese tema. ${remainingMessage(data.usage)}`, true);
-      btn.disabled = false;
-      return;
-    }
-
-    setUnderdogStatus(`Listo. ${data.channels.length} canales encontrados. ${remainingMessage(data.usage)}`);
-
-    const list = document.getElementById('underdogList');
-
-    list.innerHTML = data.channels.map(ch => `
-      <a class="underdog-card" href="https://youtube.com/watch?v=${encodeURIComponent(ch.video.videoId)}" target="_blank" rel="noopener">
-        <div class="underdog-ratio">${Number(ch.medianRatio).toFixed(1)}x<span class="lbl">mediana vistas/suscriptores</span></div>
-        <img class="channel-thumb" src="${escapeHTML(ch.channelThumb)}" alt="" loading="lazy" />
-        <img class="video-thumb" src="${escapeHTML(ch.video.thumb)}" alt="" loading="lazy" />
-        <div class="body">
-          <div class="title">${escapeHTML(ch.channelTitle)}</div>
-          <div class="meta">
-            <span>${fmtViews(ch.subscribers)} suscriptores</span>
-            <span>Video destacado: ${escapeHTML(ch.video.title)} · ${fmtViews(ch.video.views)} vistas</span>
-          </div>
-          <div class="underdog-metrics">
-            <span>Mediana: ${fmtViews(ch.medianViews)} vistas</span>
-            <span>${ch.consistencyCount}/${ch.videosAnalyzed} videos superaron suscriptores (${ch.consistencyPercent}%)</span>
-          </div>
-          <span class="underdog-evidence" data-pattern="${escapeHTML(ch.performancePattern)}">${escapeHTML(ch.performanceLabel)} · ${escapeHTML(ch.sampleLabel)}</span>
-        </div>
-      </a>
-    `).join('');
-  }catch(err){
-    setUnderdogStatus('Error: ' + err.message, true);
-  }
-
-  btn.disabled = false;
 }
 
 // --- formulario de email ---
